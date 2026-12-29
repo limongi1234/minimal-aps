@@ -1,123 +1,91 @@
-Aqui está um README completo, organizado e profissional com base na descrição que você enviou.
-Se quiser personalizar nome do projeto, tecnologias específicas, autor, prints etc., é só pedir!
+# API de Registro de Veículos com Minimal APIs e JWT
 
----
+API REST em **.NET 7 com Minimal APIs** para cadastro de veículos e administradores, com autenticação **JWT**, autorização por **perfil** (Adm e Editor), persistência em **MySQL com Entity Framework Core** e testes automatizados com **MSTest**. Projeto desenvolvido em um lab prático da trilha .NET da DIO.
 
-# 🚗 API de Registro de Veículos com Minimal APIs e JWT
+## Tecnologias
 
-Este projeto foi desenvolvido como parte de um LAB prático focado na criação de uma API utilizando **Minimal APIs**, incluindo funcionalidades de **registro de veículos**, **controle de administradores** e **autenticação JWT**.
-Além disso, o projeto explora o uso do **Swagger** para documentação e testes, bem como a aplicação de **testes automatizados** para garantir robustez e confiabilidade.
+- C# / .NET 7 · ASP.NET Core Minimal APIs
+- Entity Framework Core 7 + Pomelo (MySQL), com Migrations e seed do administrador
+- Autenticação JWT Bearer e autorização por papéis
+- Swagger / OpenAPI com suporte ao token JWT
+- MSTest, `WebApplicationFactory` (testes de requisição) e mocks de serviço
 
----
+## Endpoints
 
-## 📘 **Descrição do Projeto**
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| `GET` | `/` | Público | Informações da API e link para o Swagger |
+| `POST` | `/administradores/login` | Público | Autentica e devolve o token JWT |
+| `GET` | `/administradores?pagina=` | Adm | Lista administradores (paginado) |
+| `GET` | `/administradores/{id}` | Adm | Busca um administrador |
+| `POST` | `/administradores` | Adm | Cadastra administrador (com validação) |
+| `POST` | `/veiculos` | Adm, Editor | Cadastra veículo (com validação) |
+| `GET` | `/veiculos?pagina=` | Autenticado | Lista veículos (paginado) |
+| `GET` | `/veiculos/{id}` | Adm, Editor | Busca um veículo |
+| `PUT` | `/veiculos/{id}` | Adm | Atualiza veículo |
+| `DELETE` | `/veiculos/{id}` | Adm | Remove veículo |
 
-Neste laboratório, o objetivo é construir uma API moderna e enxuta usando o padrão **Minimal API**, aplicando princípios de arquitetura limpa e boas práticas.
-As principais funcionalidades envolvem:
+**Validações:** nome e marca obrigatórios; ano de fabricação a partir de 1950; e-mail, senha e perfil obrigatórios no cadastro de administrador. Os erros voltam como uma lista de mensagens (`ErrosDeValidacao`).
 
-* Registro, consulta e gerenciamento de veículos
-* Implementação de administradores no sistema
-* Autenticação e autorização utilizando **JWT (JSON Web Token)**
-* Documentação interativa e testável com **Swagger / Swashbuckle**
-* Criação e execução de testes para garantir a estabilidade da aplicação
+## Como executar
 
----
+Pré-requisitos: [.NET 7 SDK](https://dotnet.microsoft.com/download) e MySQL.
 
-## 🧰 **Tecnologias e Ferramentas Utilizadas**
-
-* **.NET / C#**
-* **Minimal APIs**
-* **Autenticação JWT**
-* **Swagger & OpenAPI**
-* **xUnit ou MSTest** (dependendo do setup)
-* **Entity Framework Core** (caso use base de dados)
-* **SQL Server / SQLite** (opcional)
-
----
-
-## ⚙️ **Funcionalidades**
-
-### 🔐 Autenticação e Autorização
-
-* Login de administradores
-* Geração de JWT com papéis e permissões
-* Rotas protegidas e acesso controlado
-
-### 🚗 Registro de Veículos
-
-* Cadastrar novos veículos
-* Listar veículos registrados
-* Atualizar informações
-* Remover registros
-
-### 🧪 Testes Automatizados
-
-* Testes de unidade para validar comportamentos essenciais
-* Testes de integração (opcional)
-* Garantia de qualidade e cobertura das principais rotas
-
-### 📝 Documentação com Swagger
-
-* Interface gráfica para testes
-* Visualização dos endpoints
-* Possibilidade de informar o token JWT e testar rotas protegidas
-
----
-
-## ▶️ **Como Executar o Projeto**
-
-1. **Clone o repositório:**
-
+1. Ajuste a connection string `MySql` em `Api/appsettings.json` (padrão: `Server=localhost;Database=minimal_api;Uid=root;Pwd=root;`).
+2. Crie o banco aplicando as migrations (inclui o administrador inicial):
    ```bash
-   git clone https://github.com/seu-usuario/seu-repositorio.git
+   dotnet tool install --global dotnet-ef
+   dotnet ef database update --project Api
    ```
-
-2. **Instale dependências (se houver):**
-
+3. Rode a API:
    ```bash
-   dotnet restore
+   dotnet run --project Api
    ```
-
-3. **Execute a aplicação:**
-
-   ```bash
-   dotnet run
+4. Abra o Swagger em `http://localhost:5004/swagger`.
+5. Faça login em `POST /administradores/login` com o administrador do seed:
+   ```json
+   { "email": "administrador@teste.com", "senha": "123456" }
    ```
+   Copie o token, clique em **Authorize** no Swagger e teste as rotas protegidas.
 
-4. **Acesse o Swagger:**
-
-   ```
-   http://localhost:5000/swagger
-   ```
-
----
-
-## 🧪 **Executando os Testes**
+## Testes
 
 ```bash
 dotnet test
 ```
 
----
+- **Entidades:** get/set das propriedades de `Administrador`.
+- **Serviços:** salvar e buscar administrador por id, contra o banco `minimal_apitest` (configurado em `Test/appsettings.json`).
+- **Requisições:** login via `WebApplicationFactory`, com o serviço de administradores substituído por um mock.
 
-## 📁 Estrutura do Projeto (exemplo)
+## Estrutura
 
 ```
-📦ProjetoAPI
- ┣ 📂Controllers
- ┣ 📂Models
- ┣ 📂Services
- ┣ 📂Tests
- ┣ Program.cs
- ┣ README.md
+Api/
+├── Dominio/
+│   ├── DTOs/           LoginDTO, AdministradorDTO, VeiculoDTO
+│   ├── Entidades/      Administrador, Veiculo
+│   ├── Enuns/          Perfil (Adm, Editor)
+│   ├── Interfaces/     IAdministradorServico, IVeiculoServico
+│   ├── ModelViews/     Home, AdministradorLogado, ErrosDeValidacao...
+│   └── Servicos/       AdministradorServico, VeiculoServico
+├── Infraestrutura/Db/  DbContexto (EF Core)
+├── Migrations/         Migrations e seed
+├── Program.cs
+└── Startup.cs          Serviços, JWT, Swagger e endpoints
+Test/
+├── Domain/             Testes de entidades e serviços
+├── Helpers/Setup.cs    WebApplicationFactory
+├── Mocks/              AdministradorServicoMock
+└── Requests/           Testes de requisição
 ```
 
----
+## Próximos passos
 
-## 👨‍💻 Autor
+- Guardar senhas com hash (hoje o seed usa senha em texto puro, apenas para estudo).
+- Mover a chave JWT para variáveis de ambiente / User Secrets.
+- Ampliar os testes para os endpoints de veículos.
 
-**Renato Lemos**
-Projeto desenvolvido como parte de um LAB prático de aprendizado em desenvolvimento backend .NET.
+## Autor
 
----
-
+**Renato Lemos** · [LinkedIn](https://www.linkedin.com/in/renato-lemos-limongi/) · [GitHub](https://github.com/limongi1234)
